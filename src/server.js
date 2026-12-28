@@ -1,40 +1,40 @@
+
 const express = require("express");
-const connectDB = require("./config/database");
 const dotenv = require("dotenv");
-const { default: mongoose } = require("mongoose");
+const connectDB = require("./config/database");
+const leadRoutes = require("./Routes/leadRoutes");
+
 dotenv.config();
-let app = express();
-const db = mongoose.connection.db;
+
+const app = express();
+
+// Middleware
+app.use(express.json());
+app.use("/leads", leadRoutes);
+
+// Test route
+app.get("/", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Lead Intake Gateway is running!"
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+
 const startServer = async () => {
     try {
         await connectDB();
+        
 
-        const db = mongoose.connection.db;
-
-        app.get("/testdb", async (req, res) => {
-            try {
-                const result = await db.collection("user").insertOne({
-                    name: "Salal",
-                    email: "salalshabbir@gmail.com",
-                    age: 24
-                });
-
-                res.status(201).json(result);
-
-            } catch (error) {
-                res.status(500).json({
-                    message: error.message
-                });
-            }
-        });
-
-        app.listen(process.env.PORT, () => {
-            console.log("Server Started at:", process.env.PORT);
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
         });
 
     } catch (error) {
-        console.error("Database Connection Failed:", error);
+        console.error("Server startup failed:", error.message);
         process.exit(1);
     }
 };
+
 startServer();
