@@ -1,30 +1,39 @@
+const { upsertLead } = require("../Services/LeadService");
+const { upsertRetryRecord } = require("../Services/queueService");
 
-const Lead = require("../models/Lead");
+// website fields -> Zoho API names (Last_Name is required by Zoho)
+const toZohoLead = ({ name, email, phone, message }) => ({
+    Last_Name: name.trim(),
+    Phone: phone,
+    Description: message,
+    ...(email && { Email: email.trim().toLowerCase() }),
+});
 
-const createLead = async (req, res) => {
+const LeadController = async (req, res, next) => {
+    const lead = toZohoLead(req.body);
+    let failure;
+
     try {
-        const leadData = req.body;
+        const response = await upsertLead(lead);
 
-        const lead = await Lead.create({
-            name: leadData.name,
-            email: leadData.email,
-            normalizedPhone: leadData.phone,
-            message: leadData.message,
-            consent: leadData.consent
-        });
-
-        res.status(201).json({
-            success: true,
-            message: "Lead created successfully!",
-            data: lead
-        });
-
+        if (response.success) {
+            res.locals.outcome = "success";
+            res.locals.crmRecordId = response.recordId;
+            return res.status(200).json({ success: true, recordId: response.recordId });
+        }
+        failure = JSON.stringify(response.result);
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        failure = error.message;
+    }
+
+    try {
+        await upsertRetryRecord({ payload: lead, error: failure });
+        res.locals.outcome = "queued";
+        res.locals.error = failure;
+        return res.status(202).json({ success: true, message: "Lead received" });
+    } catch (error) {
+        return next(error);
     }
 };
 
-module.exports = { createLead };
+module.exports = { LeadController };

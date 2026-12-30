@@ -13,6 +13,13 @@ const retryQueueSchema = new mongoose.Schema(
             required: true
         },
 
+        email: {
+            type: String,
+        },
+        Phone:{
+            type: String,
+        },
+
         status: {
             type: String,
             enum: ["waiting", "processing", "failed", "dead", "completed"],

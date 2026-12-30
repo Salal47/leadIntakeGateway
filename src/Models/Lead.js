@@ -52,8 +52,8 @@ const leadSchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ["pending", "synced", "failed"],
-            default: "pending"
+            enum: ["waiting", "failed", "dead"],
+            default: "waiting"
         }
     },
     { timestamps: true }
