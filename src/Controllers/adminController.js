@@ -7,9 +7,7 @@ const adminController =async (req, res)=>{
     if(!response){
         return res.status(404).send("Nothing is Found!");
     }
-    return res.status(200).json({
-        res,
-    })
+    return res.status(200).json(response);
 }
 
 module.exports = adminController;
