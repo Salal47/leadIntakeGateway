@@ -15,7 +15,7 @@ const requestLogSchema = new mongoose.Schema(
 
         outcome: {
             type: String,
-            enum: ["created", "updated", "queued", "failed", "rejected"],
+            enum: ["created", "updated", "queued", "failed", "rejected", "success"],
             required: true
         },
 
