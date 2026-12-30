@@ -6,10 +6,6 @@ const CLIENT_ID = process.env.ZOHO_CLIENT_ID;
 const CLIENT_SECRET = process.env.ZOHO_CLIENT_SECRET;
 const REFRESH_TOKEN = process.env.ZOHO_REFRESH_TOKEN;
 
-console.log("CLIENT ID : ",CLIENT_ID);
-console.log("CLIENT_SECRET ",CLIENT_SECRET);
-console.log("REFRESH_TOKEN" , REFRESH_TOKEN);
-
 let token = null;
 let expiresAt = 0;
 let Refreshing = null;
