@@ -15,6 +15,7 @@ const LeadController = async (req, res, next) => {
 
     try {
         const response = await upsertLead(lead);
+        console.log("Failed! : status ->" , response);
 
         if (response.success) {
             res.locals.outcome = "success";
@@ -22,11 +23,24 @@ const LeadController = async (req, res, next) => {
             return res.status(200).json({ success: true, recordId: response.recordId });
         }
         failure = JSON.stringify(response.result);
+        console.log("Failed! : status ->" , response.status);
+        if ([401,408, 429, 500, 502, 503, 504].includes(response.status)) {
+            
+            failure = JSON.stringify(response.result);
+        } 
+        else {
+            // Permanent CRM failure
+            return res.status(400).json({
+                success: false,
+                message: "Lead could not be processed"
+            });
+        }
     } catch (error) {
         failure = error.message;
     }
 
     try {
+        console.log("Storing in the Queue");
         await upsertRetryRecord({ payload: lead, error: failure });
         res.locals.outcome = "queued";
         res.locals.error = failure;

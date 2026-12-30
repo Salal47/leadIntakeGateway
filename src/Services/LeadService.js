@@ -124,10 +124,10 @@ const upsertLead = async (lead) => {
         if (!res.ok) {
             return {
                 success: false,
+                status: res.status,
                 result
             };
         }
-
         const record = result.data?.[0];
 
         if (record?.status !== "success") {

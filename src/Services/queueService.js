@@ -1,7 +1,7 @@
 const RetryQueue = require("../Models/RetryQueue");
 
-const RETRY_DELAY_MS = 5 * 60 * 60 * 1000; // 5 hours
-const STUCK_AFTER_MS = 15 * 60 * 1000; // 15 minutes
+const RETRY_DELAY_MS = 1*60*1000; // 5 hours
+const STUCK_AFTER_MS = 1 * 60 * 1000; // 15 minutes
 
 const getNextAttemptAt = () => new Date(Date.now() + RETRY_DELAY_MS);
 
@@ -26,11 +26,11 @@ const upsertRetryRecord = async ({ payload, error }) => {
     };
 
     if (email) update.email = email;
-    if (phone) update.phone = phone;
+    if (phone) update.Phone = phone;
 
     const conditions = [];
     if (email) conditions.push({ email });
-    if (phone) conditions.push({ phone });
+    if (phone) conditions.push({ Phone: phone });
 
     if (!conditions.length) {
         return RetryQueue.create({ ...update, nextAttemptAt: getNextAttemptAt() });
@@ -93,17 +93,38 @@ const releaseStuckJobs = () =>
 
 // sendToZoho: aapka function jo payload Zoho ko bhejta hai
 const processRetryQueue = async (sendToZoho) => {
+    console.log("Retry worker running...");
+
     await releaseStuckJobs();
 
     let job;
+
     while ((job = await claimNextJob())) {
         try {
-            await sendToZoho(job.payload);
-            await markSuccess(job);
+            console.log("Processing job:", job._id);
+
+            const response = await sendToZoho(job.payload);
+
+            if (response.success) {
+                await markSuccess(job);
+                console.log("Job completed:", job._id);
+            } 
+            else {
+                await markFailure(
+                    job,
+                    new Error(JSON.stringify(response.result))
+                );
+
+                console.log("Job failed:", job._id);
+            }
+
         } catch (error) {
             await markFailure(job, error);
+            console.log("Retry worker error:", error.message);
         }
     }
+
+    console.log("Done processing available jobs!");
 };
 
 
